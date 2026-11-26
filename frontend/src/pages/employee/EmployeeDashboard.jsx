@@ -11,7 +11,9 @@ const STATUS_ICONS = {
   not_connected: { icon: '📞', color: 'yellow' },
   follow_up: { icon: '⭐', color: 'blue' },
   interested: { icon: '🔁', color: 'gray' },
+  taken_demo: 'bg-sky-100 text-sky-700',
   not_interested: { icon: '❌', color: 'lightgray' },
+  dnd: { icon: '🚫', color: 'gray' },
   joined: { icon: '🏆', color: 'green' },
 };
 

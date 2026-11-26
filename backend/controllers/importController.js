@@ -8,7 +8,7 @@ const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const { getPagination, buildPaginationResult } = require('../utils/paginate');
 
-const APP_FIELDS = ['customerName', 'phone', 'email'];
+const APP_FIELDS = ['customerName', 'phone', 'email', 'resumeUrl'];
 const REQUIRED_FIELDS = ['customerName', 'phone'];
 
 const guessMapping = (headers) => {
@@ -18,6 +18,7 @@ const guessMapping = (headers) => {
     customerName: ['customername', 'clientname', 'name', 'fullname'],
     phone: ['phone', 'mobile', 'contact', 'phonenumber', 'mobilenumber'],
     email: ['email', 'emailaddress', 'mail'],
+    resumeUrl: ['resumeurl', 'resumelink', 'resume', 'cv', 'cvurl', 'cvlink'],
   };
 
   headers.forEach((header) => {
@@ -30,6 +31,40 @@ const guessMapping = (headers) => {
   });
 
   return guesses;
+};
+
+// Cleans one resume link read from an Excel cell.
+//  - empty cell                      -> { url: '' }
+//  - no protocol ("site.com/cv")     -> https:// is added
+//  - not a real web link             -> { invalid: true } (the field is left blank)
+// Only http and https are accepted, because this value becomes a clickable link
+// in the app. Anything else, such as "javascript:...", must never be stored.
+const normalizeResumeUrl = (raw) => {
+  const value = String(raw ?? '').trim();
+  if (!value) return { url: '' };
+
+  let candidate = value;
+  if (!/^https?:\/\//i.test(candidate)) {
+    // Any other scheme (javascript:, mailto:, ftp:, data: ...) is rejected.
+    if (/^[a-z][a-z0-9+.-]*:/i.test(candidate)) return { invalid: true };
+    candidate = `https://${candidate}`;
+  }
+
+  if (candidate.length > MAX_RESUME_URL_LENGTH) return { invalid: true };
+
+  // The address must contain a dot, as in "drive.google.com". This also rejects
+  // stray numbers and words that happen to be in the column.
+  const host = candidate.replace(/^https?:\/\//i, '').split(/[/?#]/)[0];
+  if (!host.includes('.')) return { invalid: true };
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return { invalid: true };
+  } catch {
+    return { invalid: true };
+  }
+
+  return { url: candidate };
 };
 
 // POST /api/imports/preview (admin)
@@ -134,6 +169,9 @@ const confirmImport = asyncHandler(async (req, res) => {
     }
     seenInFile.add(mapped.phone);
 
+    const resume = normalizeResumeUrl(mapped.resumeUrl);
+    if (resume.invalid) skippedResumeUrls += 1;
+
     toInsert.push({ ...mapped, importBatch: importDoc._id });
   });
 
@@ -157,6 +195,18 @@ const confirmImport = asyncHandler(async (req, res) => {
   importDoc.errors = errors;
   await importDoc.save();
 
+  let message = `Import complete. ${insertedCount} of ${rows.length} rows imported.`;
+  if (skippedResumeUrls > 0) {
+    message += ` ${skippedResumeUrls} resume link${skippedResumeUrls === 1 ? ' was' : 's were'
+      } not a valid web address and left blank.`;
+  }
+  res.status(201).json({
+    success: true,
+    message,
+    skippedResumeUrls,
+    import: importDoc,
+  });
+  
   res.status(201).json({
     success: true,
     message: `Import complete. ${insertedCount} of ${rows.length} rows imported.`,

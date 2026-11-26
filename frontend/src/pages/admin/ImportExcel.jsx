@@ -8,6 +8,7 @@ const FIELD_LABELS = {
   customerName: 'Customer Name *',
   phone: 'Phone *',
   email: 'Email',
+  resumeUrl: 'Resume URL',
 };
 
 export default function ImportExcel() {

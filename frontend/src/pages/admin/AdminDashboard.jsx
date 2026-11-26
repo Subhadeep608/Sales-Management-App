@@ -10,8 +10,9 @@ const STATUS_ICONS = {
   not_connected: { icon: '📵', color: 'orange' },
   follow_up: { icon: '🔁', color: 'purple' },
   interested: { icon: '⭐', color: 'yellow' },
-  not_taken_demo: { icon: '🖥️', color: 'purple' },
+  taken_demo: { icon: '⭐', color: 'purple' },
   not_interested: { icon: '❌', color: 'red' },
+  dnd: { icon: '🚫', color: 'gray' },
   joined: { icon: '🎉', color: 'green' },
 };
 
@@ -45,6 +46,7 @@ export default function AdminDashboard() {
   const totalConnections =
     (worked.interested ?? 0) + (worked.follow_up ?? 0) + (worked.not_interested ?? 0);
   const statusBreakdown = data.stats?.statusBreakdown || {};
+  const totalRecords = data.stats?.totalRecords ?? 0;
   const joinings = data.joinings || [];
   const employeeLastLogins = data.employeeLastLogins || [];
 
@@ -74,7 +76,7 @@ export default function AdminDashboard() {
         <h2 className="font-medium text-orange-500"> Employee Work Summary </h2>
         <div className="grid grid-cols-3 gap-4 content-start">
           {STATUS_OPTIONS.map((o) => {
-            const meta = STATUS_ICONS[o.value] || { icon: '•', color: 'gray' };
+            const meta = STATUS_ICONS[o.value] || { icon: '</>', color: 'gray' };
             return (
               <IconStatCard
                 key={o.value}
@@ -85,6 +87,12 @@ export default function AdminDashboard() {
               />
             );
           })}
+          <IconStatCard
+            icon="🗂️"
+            color="blue"
+            label="Total Records"
+            value={totalRecords}
+          />
         </div>
       </div>
 

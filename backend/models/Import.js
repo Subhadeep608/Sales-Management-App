@@ -12,7 +12,7 @@ const importSchema = new mongoose.Schema(
     failedCount: { type: Number, default: 0 },
     errors: [{ row: Number, message: String }],
   },
-  { timestamps: true }
+   { timestamps: true, suppressReservedKeysWarning: true }
 );
 
 module.exports = mongoose.model('Import', importSchema);

@@ -6,7 +6,7 @@ const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const { getPagination, buildPaginationResult } = require('../utils/paginate');
 
-const STATUS_LIST = ['pending', 'not_connected', 'follow_up', 'interested', 'not_interested', 'joined'];
+const STATUS_LIST = ['pending', 'not_connected', 'follow_up', 'interested','taken_demo', 'not_interested','dnd', 'joined'];
 const WORK_ACTIONS = ['status_change', 'comment_added', 'follow_up_set'];
 
 // GET /api/reports/daily?date=&status=&search=&employeeId=&page=&limit= (admin)
